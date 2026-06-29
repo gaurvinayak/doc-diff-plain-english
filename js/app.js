@@ -309,7 +309,7 @@
         renderSummary(summary);
         renderSideBySide(classified, summary);
 
-        elResults.style.display = '';
+        elResults.style.display = 'block';
         elLoadingBar.style.display = 'none';
 
         // Show empty state if no differences
