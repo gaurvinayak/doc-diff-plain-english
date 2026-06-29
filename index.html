@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocDiff — Plain-English Document Diff</title>
+  <meta name="description" content="Compare two contract or document versions and get a plain-English summary of what materially changed." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="app-wrapper">
+
+  <!-- ── Header ─────────────────────────────────────────────────────────── -->
+  <header class="app-header">
+    <div class="logo-icon" aria-hidden="true">📄</div>
+    <div>
+      <h1>DocDiff</h1>
+      <p class="tagline">Plain-English Document Diff &mdash; what changed and why it matters</p>
+    </div>
+  </header>
+
+  <!-- ── Sample banner ──────────────────────────────────────────────────── -->
+  <div id="sample-banner" class="banner" style="display:none;" role="status">
+    <span class="banner-text">
+      Showing sample MSA v1 &rarr; v2. Paste your own text in the boxes below to compare.
+    </span>
+    <button class="banner-dismiss" id="banner-dismiss" aria-label="Dismiss banner">&times;</button>
+  </div>
+
+  <!-- ── Error / Warning messages ───────────────────────────────────────── -->
+  <div id="error-msg" class="msg-error" role="alert"></div>
+  <div id="warning-msg" class="msg-warning" role="status"></div>
+
+  <!-- ── Loading bar ────────────────────────────────────────────────────── -->
+  <div id="loading-bar" aria-label="Computing diff…" role="progressbar"></div>
+
+  <!-- ── Input panel ────────────────────────────────────────────────────── -->
+  <section id="input-panel" aria-label="Document input">
+
+    <div class="panel-header">
+      <span class="panel-title">Compare documents</span>
+      <button class="btn btn-ghost btn-sm" id="toggle-inputs" aria-label="Toggle input panel visibility">
+        ▲ Hide inputs
+      </button>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="toolbar" role="toolbar" aria-label="Actions">
+      <button class="btn btn-primary" id="btn-compare">
+        &#x2194; Compare
+      </button>
+      <button class="btn btn-secondary" id="btn-sample">
+        Load Sample
+      </button>
+      <button class="btn btn-secondary" id="btn-swap">
+        &#x21c4; Swap A&harr;B
+      </button>
+      <button class="btn btn-ghost" id="btn-clear">
+        &#x2715; Clear
+      </button>
+    </div>
+
+    <!-- Textareas -->
+    <div class="textarea-grid">
+      <!-- Version A -->
+      <div class="textarea-col">
+        <label class="textarea-label" for="text-a">
+          Original
+          <span class="version-label">Version A</span>
+        </label>
+        <textarea
+          id="text-a"
+          placeholder="Paste the original (older) version here…"
+          aria-label="Original document version A"
+          spellcheck="false"
+        ></textarea>
+        <div class="char-count" id="count-a" aria-live="polite">0 chars &middot; 0 words</div>
+      </div>
+
+      <!-- Version B -->
+      <div class="textarea-col">
+        <label class="textarea-label" for="text-b">
+          Revised
+          <span class="version-label">Version B</span>
+        </label>
+        <textarea
+          id="text-b"
+          placeholder="Paste the revised (newer) version here…"
+          aria-label="Revised document version B"
+          spellcheck="false"
+        ></textarea>
+        <div class="char-count" id="count-b" aria-live="polite">0 chars &middot; 0 words</div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ── Results panel ──────────────────────────────────────────────────── -->
+  <section id="results" aria-label="Diff results">
+
+    <!-- Counts strip + material toggle -->
+    <div class="counts-strip">
+      <span class="count-chip material" id="counts-material">0 material changes</span>
+      <span class="count-chip minor" id="counts-minor">0 minor edits</span>
+      <span class="count-chip sections" id="counts-sections">0 sections affected</span>
+
+      <div class="counts-controls">
+        <label class="toggle-label" for="toggle-material">
+          <input type="checkbox" id="toggle-material" />
+          Material changes only
+        </label>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs-bar" role="tablist">
+      <button class="tab-btn active" id="tab-summary" role="tab" aria-selected="true" aria-controls="panel-summary">
+        &#x2630; Summary
+      </button>
+      <button class="tab-btn" id="tab-sidebyside" role="tab" aria-selected="false" aria-controls="panel-sidebyside">
+        &#x2551; Side-by-side
+      </button>
+    </div>
+
+    <!-- ── Summary tab panel ─────────────────────────────────────────────── -->
+    <div id="panel-summary" role="tabpanel" aria-labelledby="tab-summary">
+      <!-- Empty state -->
+      <div id="empty-state" style="display:none;">
+        <div class="empty-icon" aria-hidden="true">&#x2714;</div>
+        <div class="empty-title">No differences detected</div>
+        <div class="empty-sub">Both versions are identical.</div>
+      </div>
+
+      <!-- Summary list (populated by JS) -->
+      <div id="summary-list" aria-live="polite" aria-label="Summary of changes"></div>
+    </div>
+
+    <!-- ── Side-by-side tab panel ────────────────────────────────────────── -->
+    <div id="panel-sidebyside" role="tabpanel" aria-labelledby="tab-sidebyside" style="display:none;">
+      <!-- Legend -->
+      <div class="sbs-legend" aria-label="Color legend">
+        <div class="legend-item"><div class="legend-swatch ins"></div> Added</div>
+        <div class="legend-item"><div class="legend-swatch del"></div> Deleted</div>
+        <div class="legend-item"><div class="legend-swatch chg"></div> Changed</div>
+        <div class="legend-item"><div class="legend-swatch material"></div> Material change</div>
+      </div>
+
+      <!-- Column labels -->
+      <div class="sbs-labels" aria-hidden="true">
+        <div class="sbs-col-label ver-a">&#x25C4; Original (A)</div>
+        <div class="sbs-col-label ver-b">Revised (B) &#x25BA;</div>
+      </div>
+
+      <!-- Side-by-side columns -->
+      <div class="sbs-columns">
+        <div class="sbs-col" id="sbs-col-a" aria-label="Original version" tabindex="0"></div>
+        <div class="sbs-col" id="sbs-col-b" aria-label="Revised version" tabindex="0"></div>
+      </div>
+    </div>
+
+  </section>
+
+</div><!-- /.app-wrapper -->
+
+<!-- ── Scripts (ordered classic scripts, global App namespace) ─────────── -->
+<!-- Must load before app.js in dependency order -->
+<script src="js/samples.js"></script>
+<script src="js/diff.js"></script>
+<script src="js/classify.js"></script>
+<script src="js/summary.js"></script>
+<script src="js/app.js"></script>
+
+</body>
+</html>
