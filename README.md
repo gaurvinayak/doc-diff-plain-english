@@ -1,6 +1,22 @@
 # DocDiff — Plain-English Document Diff
 
-Compare two versions of a contract, policy, or spec and get an instant plain-English summary of what materially changed and why it matters — fully offline, no server required.
+Compare two versions of a contract, policy, or spec and get a plain-English summary of what materially changed (numbers, dates, obligations) versus trivial edits, with a side-by-side highlighted view. Runs fully offline using an LCS diff and keyword classification — no paid API required. A clearly-marked LLM stub in `js/summary.js` is the upgrade path when you want AI-generated narration.
+
+---
+
+## Screenshot
+
+![DocDiff screenshot](screenshot.png)
+
+---
+
+## Setup & Run
+
+Option A — open `index.html` directly in your browser.
+
+Option B (recommended) — from this folder run `python -m http.server 8000` then open http://localhost:8000 (or use `npx serve`).
+
+All data stays in your browser via localStorage — no account, no backend.
 
 ---
 
@@ -30,18 +46,7 @@ Reviewing two versions of a contract via raw redlines is exhausting and error-pr
 
 ## How to Run
 
-**Option 1 — Double-click (recommended for offline use):**
-```
-Open index.html by double-clicking it in your file browser.
-```
-No server needed. All computation is local JavaScript.
-
-**Option 2 — Local HTTP server (if you prefer):**
-```bash
-cd doc-diff-plain-english
-python -m http.server 8080
-# then open http://localhost:8080
-```
+See **[Setup & Run](#setup--run)** above.
 
 ---
 
